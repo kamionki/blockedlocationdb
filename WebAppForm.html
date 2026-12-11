@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blocked Location Database (Local)</title>
+    <base target="_top">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- Base Typography & Scrollbars --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 0;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* --- Enterprise Tables --- */
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+        }
+
+        th,
+        td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            transition: background-color 0.2s;
+        }
+
+        th {
+            background-color: #f8fafc;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #1e293b;
+            font-weight: 700;
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+
+        .sortable-header {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        tbody tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        /* --- Form Controls --- */
+        input[type="text"],
+        input[type="date"],
+        input[type="time"],
+        textarea {
+            width: 100%;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 0.625rem 0.75rem;
+            font-size: 0.875rem;
+            font-family: inherit;
+            color: #1e293b;
+            transition: all 0.2s ease;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        input[type="time"] {
+            height: 42px;
+        }
+
+        input:focus,
+        textarea:focus {
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        input[type="checkbox"] {
+            width: 1.125rem;
+            height: 1.125rem;
+            border-radius: 2px;
+            border-color: #93c5fd;
+            color: #3b82f6;
+        }
+
+        /* --- Top Navigation Tabs --- */
+        .nav-container {
+            display: inline-flex;
+            align-items: stretch;
+            gap: 0.125rem;
+            height: 100%;
+        }
+
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.875rem 1rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+            border-bottom: 2px solid transparent;
+            transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+        }
+
+        .nav-btn-active {
+            color: #ffffff;
+            border-bottom-color: #3b82f6;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-btn-inactive {
+            color: #cbd5e1;
+            background-color: transparent;
+        }
+
+        .nav-btn-inactive:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen m-0 p-0 box-border overflow-hidden flex flex-col bg-slate-100">
+
+    <!-- Top Navigation Header -->
+    <header
+        class="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 flex justify-between items-center shrink-0 flex-wrap gap-x-6">
+        <div class="flex items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-2.5 py-3 pr-4 border-r border-slate-700/80">
+                <span class="w-2.5 h-2.5 bg-blue-500 rounded-sm"></span>
+                <span class="font-bold text-sm tracking-wide text-white uppercase">Blocked Location DB</span>
+            </div>
+            <div class="nav-container">
+                <button id="switch-to-dashboard-btn" class="nav-btn nav-btn-inactive">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z">
+                        </path>
+                    </svg>
+                    Dashboard
+                </button>
+                <button id="switch-to-entry-btn" class="nav-btn nav-btn-active">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4">
+                        </path>
+                    </svg>
+                    Data Entry
+                </button>
+                <button id="switch-to-removal-btn" class="nav-btn nav-btn-inactive">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M4 6h16M4 12h16m-7 6h7"></path>
+                    </svg>
+                    Manage Entries
+                </button>
+                <button id="switch-to-history-btn" class="nav-btn nav-btn-inactive">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    History Log
+                </button>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="reset-environment-btn" type="button"
+                class="px-3 py-1.5 text-xs font-semibold text-amber-300 bg-slate-800 hover:bg-slate-700 hover:text-amber-200 border border-slate-700 rounded transition-colors flex items-center gap-1.5"
+                title="Clear all changes and restore the default local environment">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                    </path>
+                </svg>
+                Reset Environment
+            </button>
+            <button id="switch-to-help-btn" class="nav-btn nav-btn-inactive">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                    </path>
+                </svg>
+                Guide
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Canvas -->
+    <main class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-100">
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="flex-1 overflow-y-auto p-5 sm:p-6" style="display: none;">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Overview</h1>
+                <p class="text-sm text-slate-500 mt-0.5">Live summary of blocked bins and aisle impact.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Most Blocked Locations -->
+                <div class="bg-white border border-slate-200 rounded p-5 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-rose-600"></span> Most Blocked Locations
+                    </h2>
+                    <div class="bg-slate-50 border border-slate-200 rounded p-4 mb-6 relative h-64 w-full">
+                        <canvas id="mostBlockedChart"></canvas>
+                    </div>
+                    <div class="overflow-x-auto overflow-y-auto max-h-64 border border-slate-200 rounded bg-white">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Bin Location</th>
+                                    <th>Block Count</th>
+                                </tr>
+                            </thead>
+                            <tbody id="most-blocked-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Aisle Blockage -->
+                <div class="bg-white border border-slate-200 rounded p-5 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-emerald-600"></span> Aisle Blockage Percentage
+                    </h2>
+                    <div class="bg-slate-50 border border-slate-200 rounded p-4 mb-6 relative h-64 w-full">
+                        <canvas id="aisleBlockageChart"></canvas>
+                    </div>
+                    <div class="overflow-x-auto overflow-y-auto max-h-64 border border-slate-200 rounded bg-white">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Aisle Number</th>
+                                    <th>Percentage Blocked</th>
+                                </tr>
+                            </thead>
+                            <tbody id="aisle-blockage-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Older Entries Table -->
+            <div class="bg-white border border-slate-200 rounded p-5 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <span class="w-1 h-5 bg-amber-500"></span> Entries Older Than One Week
+                </h2>
+                <div class="overflow-x-auto overflow-y-auto max-h-96 border border-slate-200 rounded bg-white">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Name</th>
+                                <th>Bin</th>
+                                <th>Submitted On</th>
+                            </tr>
+                        </thead>
+                        <tbody id="older-entries-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Entry View -->
+        <div id="entry-view" class="flex-1 overflow-y-auto p-5 sm:p-6">
+            <div class="mb-5">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Data Entry</h1>
+                <p class="text-sm text-slate-500 mt-0.5">Add new blocked locations to the database.</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded shadow-sm p-5">
+                <form id="data-entry-form" class="space-y-4">
+                    <div id="entry-rows-container"></div>
+
+                    <div class="flex items-center justify-between pt-6 border-t border-slate-200 mt-6 flex-wrap gap-3">
+                        <button type="button" id="add-row-btn"
+                            class="px-4 py-2 bg-white text-slate-700 font-semibold rounded border border-slate-300 hover:bg-slate-50 transition-colors flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            Add Another Row
+                        </button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="clear-inputs-btn"
+                                class="px-4 py-2 text-red-700 bg-white font-semibold rounded hover:bg-red-50 transition-colors border border-red-300">Clear</button>
+                            <button type="button" id="mass-block-btn"
+                                class="px-4 py-2 bg-blue-600 text-white font-semibold rounded hover:bg-blue-700 transition-colors">Mass
+                                Block</button>
+                            <button type="submit" id="submit-btn"
+                                class="px-5 py-2 bg-emerald-600 text-white font-semibold rounded hover:bg-emerald-700 transition-colors flex items-center gap-2">
+                                Submit Data
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <div id="response-message" class="mt-6 p-4 rounded text-sm" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Removal View -->
+        <div id="removal-view" class="flex-1 flex flex-col min-h-0 p-5 sm:p-6" style="display: none;">
+            <div class="flex justify-between items-center mb-5 shrink-0 flex-wrap gap-4">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Manage Entries</h1>
+                <button id="export-removal-csv"
+                    class="px-4 py-2 bg-slate-800 text-white font-semibold rounded hover:bg-slate-900 transition-colors flex items-center text-sm">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Export CSV
+                </button>
+            </div>
+
+            <div
+                class="bg-white border border-slate-200 p-4 rounded shadow-sm flex flex-wrap items-end gap-4 mb-4 shrink-0">
+                <div class="flex-grow min-w-[250px]">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Unblock
+                        Reason</label>
+                    <input type="text" id="removal-reason" placeholder="Type reason for unblocking..."
+                        class="block w-full">
+                </div>
+                <button id="move-entries-btn"
+                    class="px-5 py-2 bg-red-600 text-white font-semibold rounded hover:bg-red-700 transition-colors flex items-center h-[42px]">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Unblock Selected
+                </button>
+            </div>
+
+            <div class="mb-4 shrink-0 relative">
+                <input type="text" id="removal-filter" placeholder="Search database..."
+                    class="block w-full pr-10 pl-4 bg-white border-slate-300">
+                <svg class="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+
+            <!-- Table Wrapper auto-fills remaining space -->
+            <div class="flex-1 overflow-auto border border-slate-200 rounded bg-white min-h-0 shadow-sm">
+                <table class="min-w-full">
+                    <thead>
+                        <tr id="removal-table-headers">
+                            <th class="w-12 text-center"><input type="checkbox" id="select-all-checkbox"
+                                    class="cursor-pointer"></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="0">Date <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="1">Time <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="2">Name <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="3">Reason <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="4">Status <span class="sort-icon"></span></th>
+                            <th class="sortable-header whitespace-nowrap w-px text-black hover:text-gray-700 transition-colors"
+                                data-col-index="5">Location <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="6">Submitted By <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="7">Submitted On <span class="sort-icon"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="removal-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- History View -->
+        <div id="history-view" class="flex-1 flex flex-col min-h-0 p-5 sm:p-6" style="display: none;">
+            <div class="flex justify-between items-center mb-5 shrink-0 flex-wrap gap-4">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">History Log</h1>
+                <button id="export-history-csv"
+                    class="px-4 py-2 bg-slate-800 text-white font-semibold rounded hover:bg-slate-900 transition-colors flex items-center text-sm">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Export CSV
+                </button>
+            </div>
+
+            <div class="mb-4 shrink-0 relative">
+                <input type="text" id="history-filter" placeholder="Search history records..."
+                    class="block w-full pr-10 pl-4 border-slate-300">
+                <svg class="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+
+            <div class="flex-1 overflow-auto border border-slate-200 rounded bg-white min-h-0 shadow-sm">
+                <table class="min-w-full table-auto">
+                    <thead>
+                        <tr id="history-table-headers">
+                            <th class="sortable-header w-32 text-black hover:text-gray-700 transition-colors"
+                                data-col-index="0">Date <span class="sort-icon"></span></th>
+                            <th class="sortable-header w-24 text-black hover:text-gray-700 transition-colors"
+                                data-col-index="1">Time <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="2">Name <span class="sort-icon"></span></th>
+                            <th class="sortable-header w-64 text-black hover:text-gray-700 transition-colors"
+                                data-col-index="3">Reason <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="4">Status <span class="sort-icon"></span></th>
+                            <th class="sortable-header whitespace-nowrap w-px text-black hover:text-gray-700 transition-colors"
+                                data-col-index="5">Location <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="6">Submitted By <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="7">Submitted On <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="8">Unblocked On <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="9">Unblocked By <span class="sort-icon"></span></th>
+                            <th class="sortable-header text-black hover:text-gray-700 transition-colors"
+                                data-col-index="10">Solution <span class="sort-icon"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Lazy Load Button -->
+            <div id="history-load-more-container" class="mt-4 flex justify-center shrink-0" style="display: none;">
+                <button id="load-more-history-btn"
+                    class="px-5 py-2 bg-white text-slate-700 font-semibold rounded border border-slate-300 hover:bg-slate-50 transition-colors flex items-center text-sm">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                    Load 500 More
+                </button>
+            </div>
+        </div>
+
+        <div id="help-view" class="flex-1 overflow-y-auto p-5 sm:p-6 text-slate-600" style="display: none;">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight mb-6">User Guide</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-6xl">
+                <div class="bg-white border border-slate-200 rounded shadow-sm p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center"><span
+                            class="w-6 h-6 rounded-sm bg-slate-100 border border-slate-300 text-slate-700 flex items-center justify-center text-sm mr-2">1</span>
+                        Data Entry</h3>
+                    <ol class="list-decimal list-inside space-y-3 pl-1 marker:text-blue-600 marker:font-bold text-sm">
+                        <li>Enter the <strong>'Date'</strong> of when the block was added.</li>
+                        <li>Enter the <strong>'Time'</strong> of when the block was added.</li>
+                        <li>Enter the <strong>'Name'</strong> of who blocked the location.</li>
+                        <li>Enter the <strong>'Reason'</strong> behind the block on the location.</li>
+                        <li>Enter the <strong>'User Status'</strong> for the blocked location.</li>
+                        <li>Enter the <strong>'Bin'</strong> that was blocked.</li>
+                        <li>If more than one entry is required, click on <strong>'Add another row'</strong>.</li>
+                        <li>After entering all the required information, click <strong>'Submit Data'</strong>.</li>
+                    </ol>
+                </div>
+                <div class="bg-white border border-slate-200 rounded shadow-sm p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center"><span
+                            class="w-6 h-6 rounded-sm bg-slate-100 border border-slate-300 text-slate-700 flex items-center justify-center text-sm mr-2">2</span>
+                        Mass Block</h3>
+                    <ol class="list-decimal list-inside space-y-3 pl-1 marker:text-blue-600 marker:font-bold text-sm">
+                        <li>Click on the <strong>'Mass Block'</strong> Button.</li>
+                        <li>Enter the general information which will apply to all entries.</li>
+                        <li>Confirm everything is correct then click the <strong>'Next'</strong> button.</li>
+                        <li>Paste from clipboard all of your locations (one per row).</li>
+                        <li>Confirm everything is in order and click the <strong>'Populate Form'</strong> button.
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer
+        class="bg-white border-t border-slate-200 px-6 py-2 flex items-center justify-between text-xs text-slate-500 shrink-0">
+        <span>Blocked Location Database &middot; Local Mode</span>
+        <span class="font-medium text-slate-400">Made by Bartosz Kaminski</span>
+    </footer>
+
+    <!-- Welcome Pop-up Modal -->
+    <div id="welcome-modal" class="modal-overlay z-[60]" style="display: none;">
+        <div class="bg-white p-6 rounded-md shadow-xl border border-slate-300 w-full max-w-md">
+            <div class="flex items-center gap-2.5 mb-3">
+                <span class="w-2.5 h-2.5 bg-blue-600 rounded-sm shrink-0"></span>
+                <h2 class="text-lg font-bold text-slate-900">Local Example Mode</h2>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">Hello! This is a local version of the Blocked
+                Location DB for example purposes.</p>
+            <div class="flex justify-end">
+                <button type="button" id="welcome-modal-close"
+                    class="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded hover:bg-blue-700 transition-colors">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mass Block Modal -->
+    <div id="mass-block-modal" class="modal-overlay" style="display: none;">
+        <div
+            class="bg-white p-6 rounded-md shadow-xl border border-slate-300 w-full max-w-2xl transform transition-all scale-100">
+            <!-- Step 1: General Info -->
+            <div id="modal-step-1">
+                <h2 class="text-2xl font-extrabold text-slate-800 mb-2">Mass Block Setup</h2>
+                <p class="text-sm text-slate-500 mb-8 font-medium">Enter the common data to be applied across all pasted
+                    bin locations.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label
+                            class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Date</label><input
+                            type="date" id="mass-date" required></div>
+                    <div><label
+                            class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Time</label><input
+                            type="time" id="mass-time" required></div>
+                    <div class="sm:col-span-2"><label
+                            class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Name</label><input
+                            type="text" id="mass-name" placeholder="E.g. John Doe" required></div>
+                    <div class="sm:col-span-2"><label
+                            class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Reason</label><input
+                            type="text" id="mass-reason" placeholder="Brief reason for blocking..." required></div>
+                    <div class="sm:col-span-2"><label
+                            class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Status</label><input
+                            type="text" id="mass-userStatus" name="userStatus"
+                            placeholder="e.g. Blocked, Damaged, QC Hold" required></div>
+                </div>
+                <div class="flex justify-between items-center mt-10 pt-6 border-t border-slate-100">
+                    <button type="button" id="modal-clear-1"
+                        class="px-4 py-2 text-red-700 font-semibold rounded border border-red-200 hover:bg-red-50 transition-colors">Clear
+                        All</button>
+                    <div class="flex items-center gap-3">
+                        <button type="button" id="modal-cancel-1"
+                            class="px-4 py-2 text-slate-700 font-semibold rounded border border-slate-300 hover:bg-slate-50 transition-colors">Cancel</button>
+                        <button type="button" id="modal-next"
+                            class="px-5 py-2 bg-blue-600 text-white font-semibold rounded hover:bg-blue-700 transition-colors">Next
+                            Step &rarr;</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 2: Bin Locations -->
+            <div id="modal-step-2" style="display: none;">
+                <h2 class="text-2xl font-extrabold text-slate-800 mb-2">Paste Bin Locations</h2>
+                <p class="text-sm text-slate-500 mb-6 font-medium">Paste the list of locations below (one per line).</p>
+                <textarea id="mass-bins" class="h-64 resize-none font-mono text-sm"
+                    placeholder="WH01-02-01-A&#10;WH01-02-02-A&#10;..."></textarea>
+
+                <div class="flex justify-between items-center mt-8 pt-6 border-t border-slate-100">
+                    <button type="button" id="modal-back"
+                        class="px-4 py-2 text-slate-700 font-semibold rounded border border-slate-300 hover:bg-slate-50 transition-colors">&larr;
+                        Back</button>
+                    <div class="flex items-center gap-3">
+                        <button type="button" id="modal-cancel-2"
+                            class="px-4 py-2 text-slate-700 font-semibold rounded border border-slate-300 hover:bg-slate-50 transition-colors">Cancel</button>
+                        <button type="button" id="modal-confirm"
+                            class="px-5 py-2 bg-emerald-600 text-white font-semibold rounded hover:bg-emerald-700 transition-colors">Populate
+                            Form</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+         * 1. STATE & STORAGE CONFIGURATION
+         * ========================================================================== */
+        const STORAGE_KEYS = {
+            db: 'bld_local_db_v1',
+            history: 'bld_local_history_v1',
+            nextId: 'bld_local_next_id_v1'
+        };
+
+        let nextRowId = 1;
+        let dbEntries = [];
+        let historyEntries = [];
+        let currentDbEntriesFiltered = [];
+        let currentHistoryEntriesFiltered = [];
+        let dashboardDataCache = null;
+        let historyDisplayLimit = 200;
+        let dbSort = { col: 7, asc: false };
+        let historySort = { col: 8, asc: false };
+        let massBlockData = {};
+        let chartInstances = { mostBlocked: null, aisle: null };
+        let lastCheckedIndex = null; // Anchor row index for Shift-Click multi-select
+
+        /* ============================================================================
+         * 2. FORMATTING & SECURITY UTILITIES
+         * ========================================================================== */
+        function debounce(func, wait) {
+            let timeout;
+            return function (...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        /** Escapes HTML special characters before interpolating user data into templates. */
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatLocalDate(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatLocalTime(dateObj) {
+            const hours = String(dateObj.getHours()).padStart(2, '0');
+            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        function formatLocalTimestamp(dateObj) {
+            const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+            return `${formatLocalDate(dateObj)} ${formatLocalTime(dateObj)}:${seconds}`;
+        }
+
+        function formatNameString(nameStr) {
+            if (!nameStr) return '';
+            if (nameStr.includes('@')) nameStr = nameStr.split('@')[0];
+            if (nameStr.includes('.')) {
+                return nameStr.split('.').map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+            }
+            return nameStr;
+        }
+
+        /* ============================================================================
+         * 3. LOCAL DATA STORE & SEED DATA
+         * ========================================================================== */
+        /**
+         * Builds deterministic example records relative to today so both active
+         * blocks (>1 week old included) and history records populate on first load.
+         */
+        function createSeedData() {
+            const now = new Date();
+            const daysAgo = (days, hourOffset = 0) => {
+                const d = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+                d.setHours(Math.max(6, (9 + hourOffset) % 23), 15, 0, 0);
+                return d;
+            };
+
+            const seedDbRaw = [
+                { d: daysAgo(1, 1), name: 'Alex Morgan', reason: 'Damaged racking upright', status: 'Blocked', bin: 'WH01-01-04-A', by: 'Alex Morgan' },
+                { d: daysAgo(2, 3), name: 'Priya Patel', reason: 'Pallet overhang in aisle', status: 'QC Hold', bin: 'WH01-01-09-B', by: 'Priya Patel' },
+                { d: daysAgo(3, 2), name: 'Marcus Chen', reason: 'Stock discrepancy count pending', status: 'Inventory Check', bin: 'WH01-03-12-A', by: 'Marcus Chen' },
+                { d: daysAgo(4, 5), name: 'Sarah Jenkins', reason: 'Spill cleanup required', status: 'Safety Hold', bin: 'WH01-05-02-C', by: 'Sarah Jenkins' },
+                { d: daysAgo(9, 1), name: 'Liam OConnor', reason: 'Leaking carton reported', status: 'Damaged', bin: 'WH01-07-15-B', by: 'Liam OConnor' },
+                { d: daysAgo(12, 4), name: 'Elena Rostova', reason: 'Barcode label unreadable', status: 'Relabeling', bin: 'STAGE-01', by: 'Elena Rostova' },
+                { d: daysAgo(16, 0), name: 'David Kim', reason: 'Floor repair work in bay', status: 'Maintenance', bin: 'WH01-03-18-B', by: 'David Kim' }
+            ];
+
+            const seededDb = seedDbRaw.map((item, idx) => ({
+                rowIndex: idx + 1,
+                data: [
+                    formatLocalDate(item.d),
+                    formatLocalTime(item.d),
+                    item.name,
+                    item.reason,
+                    item.status,
+                    item.bin,
+                    item.by,
+                    formatLocalTimestamp(item.d)
+                ]
+            }));
+
+            const seededHistory = [
+                [formatLocalDate(daysAgo(4)), '08:20', 'Alex Morgan', 'Damaged shrink wrap', 'QC Hold', 'WH01-01-04-A', 'Alex Morgan', formatLocalTimestamp(daysAgo(4)), formatLocalTimestamp(daysAgo(2)), 'Priya Patel', 'Pallet re-wrapped and verified'],
+                [formatLocalDate(daysAgo(6)), '11:45', 'Marcus Chen', 'Putaway scan mismatch', 'Inventory Check', 'WH01-03-12-A', 'Marcus Chen', formatLocalTimestamp(daysAgo(6)), formatLocalTimestamp(daysAgo(4)), 'Marcus Chen', 'Cycle count completed'],
+                [formatLocalDate(daysAgo(10)), '14:10', 'Sarah Jenkins', 'Forklift bump on beam', 'Safety Hold', 'WH01-05-02-C', 'Sarah Jenkins', formatLocalTimestamp(daysAgo(10)), formatLocalTimestamp(daysAgo(8)), 'David Kim', 'Beam inspected and cleared'],
+                [formatLocalDate(daysAgo(14)), '07:35', 'Elena Rostova', 'Mixed SKU pallet', 'Blocked', 'STAGE-02', 'Elena Rostova', formatLocalTimestamp(daysAgo(14)), formatLocalTimestamp(daysAgo(11)), 'Liam OConnor', 'Pallets split to correct bins'],
+                [formatLocalDate(daysAgo(19)), '16:05', 'David Kim', 'Missing pallet ID tag', 'Relabeling', 'STAGE-01', 'David Kim', formatLocalTimestamp(daysAgo(19)), formatLocalTimestamp(daysAgo(17)), 'Alex Morgan', 'Replacement LPN applied']
+            ];
+
+            return {
+                db: seededDb,
+                history: seededHistory,
+                nextId: seededDb.length + 1
+            };
+        }
+
+        /** Persists active database, history log, and ID counter to localStorage when available. */
+        function saveLocalStore() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(dbEntries));
+                localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(historyEntries));
+                localStorage.setItem(STORAGE_KEYS.nextId, String(nextRowId));
+            } catch (e) {
+                console.warn('localStorage unavailable, keeping data in memory:', e);
+            }
+        }
+
+        /** Loads saved local data or falls back to default seed data on first run / restricted storage. */
+        function loadLocalStore() {
+            try {
+                const rawDb = localStorage.getItem(STORAGE_KEYS.db);
+                const rawHistory = localStorage.getItem(STORAGE_KEYS.history);
+                const rawNextId = localStorage.getItem(STORAGE_KEYS.nextId);
+
+                if (rawDb !== null && rawHistory !== null) {
+                    dbEntries = JSON.parse(rawDb);
+                    historyEntries = JSON.parse(rawHistory);
+                    nextRowId = parseInt(rawNextId, 10) || (dbEntries.reduce((max, r) => Math.max(max, r.rowIndex || 0), 0) + 1);
+                    return;
+                }
+            } catch (e) {
+                console.warn('Failed to read localStorage, loading seed data:', e);
+            }
+
+            const seed = createSeedData();
+            dbEntries = seed.db;
+            historyEntries = seed.history;
+            nextRowId = seed.nextId;
+            saveLocalStore();
+        }
+
+        /** Aggregates Overview metrics (aging blocks, bin frequency, and aisle share) from local arrays. */
+        function computeLocalDashboardData() {
+            const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+            const olderEntries = dbEntries
+                .filter(entry => {
+                    const submittedStr = entry.data[7] || '';
+                    const parsed = new Date(submittedStr.replace(' ', 'T'));
+                    return !isNaN(parsed.getTime()) && parsed < oneWeekAgo;
+                })
+                .map(entry => entry.data);
+
+            const binCounts = {};
+            dbEntries.forEach(entry => {
+                const bin = String(entry.data[5] || '').trim();
+                if (bin) binCounts[bin] = (binCounts[bin] || 0) + 1;
+            });
+            historyEntries.forEach(row => {
+                const bin = String(row[5] || '').trim();
+                if (bin) binCounts[bin] = (binCounts[bin] || 0) + 1;
+            });
+            const mostBlocked = Object.entries(binCounts).sort(([, a], [, b]) => b - a);
+
+            const aisleCounts = {};
+            let totalActive = 0;
+            dbEntries.forEach(entry => {
+                const bin = String(entry.data[5] || '').trim();
+                if (!bin) return;
+                totalActive++;
+                const parts = bin.split('-');
+                const aisle = (parts.length >= 2 && parts[1].trim()) ? parts[1].trim() : 'General';
+                aisleCounts[aisle] = (aisleCounts[aisle] || 0) + 1;
+            });
+
+            const aislePercentages = Object.entries(aisleCounts)
+                .map(([aisle, count]) => ({
+                    aisle,
+                    percentage: totalActive > 0 ? ((count / totalActive) * 100).toFixed(1) : '0.0'
+                }))
+                .sort((a, b) => parseFloat(b.percentage) - parseFloat(a.percentage));
+
+            return { olderEntries, mostBlocked, aislePercentages };
+        }
+
+        function refreshLocalViews() {
+            dashboardDataCache = computeLocalDashboardData();
+
+            if (dashboardView.style.display === 'block') renderDashboardFromCache();
+            if (removalView.style.display === 'flex') processAndRenderTable(dbEntries, document.getElementById('removal-filter').value.toLowerCase(), dbSort, renderRemovalTable);
+            if (historyView.style.display === 'flex') processAndRenderTable(historyEntries, document.getElementById('history-filter').value.toLowerCase(), historySort, renderHistoryTable);
+        }
+
+        /** Clears persisted state, restores default example data, and resets all forms, filters, and sorts. */
+        function resetEnvironment() {
+            if (!confirm('Reset the entire local environment? All custom entries, form inputs, and filters will be cleared and restored to default example data.')) return;
+
+            try {
+                localStorage.removeItem(STORAGE_KEYS.db);
+                localStorage.removeItem(STORAGE_KEYS.history);
+                localStorage.removeItem(STORAGE_KEYS.nextId);
+            } catch (e) {
+                console.warn('Unable to clear localStorage:', e);
+            }
+
+            const seed = createSeedData();
+            dbEntries = seed.db;
+            historyEntries = seed.history;
+            nextRowId = seed.nextId;
+            saveLocalStore();
+
+            // Reset Data Entry form
+            const entryContainer = document.getElementById('entry-rows-container');
+            if (entryContainer) {
+                entryContainer.innerHTML = '';
+                addNewEntryRow();
+            }
+            if (responseDiv) responseDiv.style.display = 'none';
+
+            // Reset Mass Block modal
+            closeMassBlockModal();
+            document.getElementById('mass-name').value = '';
+            document.getElementById('mass-reason').value = '';
+            document.getElementById('mass-userStatus').value = '';
+            massBlockData = {};
+
+            // Reset Manage Entries & History Log filters, sorts, and selections
+            document.getElementById('removal-reason').value = '';
+            document.getElementById('removal-filter').value = '';
+            document.getElementById('history-filter').value = '';
+            dbSort = { col: 7, asc: false };
+            historySort = { col: 8, asc: false };
+            historyDisplayLimit = 200;
+
+            const selectAllCb = document.getElementById('select-all-checkbox');
+            if (selectAllCb) { selectAllCb.checked = false; selectAllCb.indeterminate = false; }
+            lastCheckedIndex = null;
+
+            refreshLocalViews();
+            showToast('Environment reset to default');
+        }
+
+        /* ============================================================================
+         * 4. DOM REFERENCES & MODAL / NAVIGATION CONTROLS
+         * ========================================================================== */
+        const entryView = document.getElementById('entry-view');
+        const removalView = document.getElementById('removal-view');
+        const historyView = document.getElementById('history-view');
+        const helpView = document.getElementById('help-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        const responseDiv = document.getElementById('response-message');
+        const navButtons = {
+            dashboard: document.getElementById('switch-to-dashboard-btn'),
+            entry: document.getElementById('switch-to-entry-btn'),
+            removal: document.getElementById('switch-to-removal-btn'),
+            history: document.getElementById('switch-to-history-btn'),
+            help: document.getElementById('switch-to-help-btn')
+        };
+        const massBlockModal = document.getElementById('mass-block-modal');
+        const welcomeModal = document.getElementById('welcome-modal');
+
+        function closeWelcomeModal() {
+            welcomeModal.style.display = 'none';
+        }
+
+        document.getElementById('welcome-modal-close').addEventListener('click', closeWelcomeModal);
+        welcomeModal.addEventListener('click', (e) => {
+            if (e.target === welcomeModal) closeWelcomeModal();
+        });
+        massBlockModal.addEventListener('click', (e) => {
+            if (e.target === massBlockModal) closeMassBlockModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (welcomeModal.style.display === 'flex') closeWelcomeModal();
+            if (massBlockModal.style.display === 'flex') closeMassBlockModal();
+        });
+        document.getElementById('reset-environment-btn').addEventListener('click', resetEnvironment);
+
+        /** Switches the active workspace tab and triggers view-specific rendering. */
+        function showView(viewToShow) {
+            [entryView, removalView, historyView, helpView, dashboardView].forEach(v => v.style.display = 'none');
+            Object.values(navButtons).forEach(btn => {
+                btn.classList.remove('nav-btn-active');
+                btn.classList.add('nav-btn-inactive');
+            });
+
+            if (navButtons[viewToShow]) {
+                navButtons[viewToShow].classList.add('nav-btn-active');
+                navButtons[viewToShow].classList.remove('nav-btn-inactive');
+            }
+
+            if (viewToShow === 'dashboard') {
+                dashboardView.style.display = 'block';
+                loadDashboardData();
+            }
+            if (viewToShow === 'entry') entryView.style.display = 'block';
+            if (viewToShow === 'help') helpView.style.display = 'block';
+            if (viewToShow === 'history') {
+                historyView.style.display = 'flex';
+                historyDisplayLimit = 200;
+                loadHistoryLogEntries();
+            }
+            if (viewToShow === 'removal') {
+                removalView.style.display = 'flex';
+                loadDatabaseEntries();
+            }
+        }
+
+        Object.keys(navButtons).forEach(key => navButtons[key].addEventListener('click', () => showView(key)));
+
+        // Initialize local store and default view on page load
+        window.addEventListener('load', () => {
+            loadLocalStore();
+            dashboardDataCache = computeLocalDashboardData();
+
+            showView('entry');
+            addNewEntryRow();
+            welcomeModal.style.display = 'flex';
+        });
+
+        function prefillDateTime(dateEl, timeEl) {
+            const now = new Date();
+            dateEl.value = formatLocalDate(now);
+            timeEl.value = formatLocalTime(now);
+        }
+
+        /* ============================================================================
+         * 5. DATA ENTRY & MASS BLOCK WORKFLOW
+         * ========================================================================== */
+        /** Appends a new Data Entry form row, optionally pre-populated from `data`. */
+        function addNewEntryRow(data = {}) {
+            const container = document.getElementById('entry-rows-container');
+            const rowTemplate = `
+                <div class="col-span-1 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Date</label><input type="date" name="date" required></div>
+                <div class="col-span-1 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Time</label><input type="time" name="time" required></div>
+                <div class="col-span-2 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Name</label><input type="text" name="name" placeholder="John Doe" required></div>
+                <div class="col-span-2 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Reason</label><input type="text" name="reason" placeholder="Damaged..." required></div>
+                <div class="col-span-2 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Status</label><input type="text" name="userStatus" placeholder="e.g. Blocked" required></div>
+                <div class="col-span-2 sm:col-span-2"><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 ml-1">Bin</label><input type="text" name="bin" placeholder="WH01-02-01-A" required></div>
+                <div class="col-span-2 sm:col-span-1 flex items-end justify-center"><button type="button" class="remove-row-btn text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded transition-all" title="Remove Row"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></div>
+            `;
+            const newRow = document.createElement('div');
+            newRow.className = 'grid grid-cols-2 sm:grid-cols-13 gap-3 items-end entry-row bg-slate-50 border border-slate-200 p-3.5 rounded relative transition-colors hover:border-slate-300 mb-3';
+            newRow.style.gridTemplateColumns = "repeat(12, minmax(0, 1fr)) 3rem";
+            newRow.innerHTML = rowTemplate;
+
+            newRow.querySelector('[name="date"]').value = data.date || '';
+            newRow.querySelector('[name="time"]').value = data.time || '';
+            newRow.querySelector('[name="name"]').value = data.name || '';
+            newRow.querySelector('[name="reason"]').value = data.reason || '';
+            newRow.querySelector('[name="userStatus"]').value = data.userStatus || '';
+            newRow.querySelector('[name="bin"]').value = data.bin || '';
+
+            if (Object.keys(data).length === 0) prefillDateTime(newRow.querySelector('[name="date"]'), newRow.querySelector('[name="time"]'));
+
+            const removeBtn = newRow.querySelector('.remove-row-btn');
+            if (container.children.length === 0) {
+                removeBtn.style.opacity = '0.3';
+                removeBtn.style.pointerEvents = 'none';
+            }
+            removeBtn.addEventListener('click', () => newRow.remove());
+
+            container.appendChild(newRow);
+            return newRow;
+        }
+
+        document.getElementById('add-row-btn').addEventListener('click', () => {
+            const lastRow = document.getElementById('entry-rows-container').lastElementChild;
+            addNewEntryRow(lastRow ? {
+                date: lastRow.querySelector('[name="date"]').value,
+                time: lastRow.querySelector('[name="time"]').value,
+                name: lastRow.querySelector('[name="name"]').value,
+                reason: lastRow.querySelector('[name="reason"]').value,
+                userStatus: lastRow.querySelector('[name="userStatus"]').value
+            } : {});
+        });
+
+        document.getElementById('clear-inputs-btn').addEventListener('click', () => {
+            document.getElementById('entry-rows-container').innerHTML = '';
+            addNewEntryRow();
+        });
+
+        document.getElementById('data-entry-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            responseDiv.style.display = 'none';
+
+            const bulkData = Array.from(document.querySelectorAll('.entry-row')).map(row => ({
+                date: row.querySelector('[name="date"]').value.trim(),
+                time: row.querySelector('[name="time"]').value.trim(),
+                name: row.querySelector('[name="name"]').value.trim(),
+                reason: row.querySelector('[name="reason"]').value.trim(),
+                userStatus: row.querySelector('[name="userStatus"]').value.trim(),
+                bin: row.querySelector('[name="bin"]').value.trim()
+            })).filter(d => d.date && d.bin);
+
+            localProcessForm(bulkData);
+        });
+
+        /** Validates and saves submitted Data Entry rows to the local database store. */
+        function localProcessForm(bulkData) {
+            const container = document.getElementById('entry-rows-container');
+            if (!bulkData || bulkData.length === 0) {
+                showResponse('Please enter at least one valid entry.', 'warning');
+                return;
+            }
+
+            const timestamp = formatLocalTimestamp(new Date());
+            const addedEntries = bulkData.map(row => ({
+                rowIndex: nextRowId++,
+                data: [row.date, row.time, row.name, row.reason, row.userStatus, row.bin, 'Local User', timestamp]
+            }));
+
+            dbEntries = [...addedEntries.reverse(), ...dbEntries];
+            saveLocalStore();
+            dashboardDataCache = computeLocalDashboardData();
+
+            container.innerHTML = '';
+            addNewEntryRow();
+            showResponse(`${addedEntries.length} new record(s) successfully added.`, 'success');
+        }
+
+        // --- Mass Block Modal Workflow ---
+        document.getElementById('mass-block-btn').addEventListener('click', () => {
+            prefillDateTime(document.getElementById('mass-date'), document.getElementById('mass-time'));
+            massBlockModal.style.display = 'flex';
+            document.getElementById('modal-step-1').style.display = 'block';
+            document.getElementById('modal-step-2').style.display = 'none';
+        });
+
+        function closeMassBlockModal() {
+            massBlockModal.style.display = 'none';
+            document.getElementById('mass-bins').value = '';
+        }
+
+        document.getElementById('modal-clear-1').addEventListener('click', () => {
+            document.getElementById('mass-name').value = '';
+            document.getElementById('mass-reason').value = '';
+            document.getElementById('mass-userStatus').value = '';
+            prefillDateTime(document.getElementById('mass-date'), document.getElementById('mass-time'));
+        });
+
+        document.getElementById('modal-cancel-1').addEventListener('click', closeMassBlockModal);
+        document.getElementById('modal-cancel-2').addEventListener('click', closeMassBlockModal);
+
+        document.getElementById('modal-back').addEventListener('click', () => {
+            document.getElementById('modal-step-2').style.display = 'none';
+            document.getElementById('modal-step-1').style.display = 'block';
+        });
+
+        document.getElementById('modal-next').addEventListener('click', () => {
+            const date = document.getElementById('mass-date').value;
+            const time = document.getElementById('mass-time').value;
+            const name = document.getElementById('mass-name').value.trim();
+            const reason = document.getElementById('mass-reason').value.trim();
+            const userStatus = document.getElementById('mass-userStatus').value.trim();
+            if (!date || !time || !name || !reason || !userStatus) {
+                alert('Please fill out all general information fields.');
+                return;
+            }
+            massBlockData = { date, time, name, reason, userStatus };
+            document.getElementById('modal-step-1').style.display = 'none';
+            document.getElementById('modal-step-2').style.display = 'block';
+            document.getElementById('mass-bins').dispatchEvent(new Event('input'));
+        });
+
+        const massBinsTextarea = document.getElementById('mass-bins');
+        const massConfirmBtn = document.getElementById('modal-confirm');
+
+        massBinsTextarea.addEventListener('input', debounce((e) => {
+            const lines = e.target.value.split('\n').map(b => b.trim()).filter(Boolean);
+            massConfirmBtn.disabled = lines.length === 0;
+            if (lines.length === 0) {
+                massConfirmBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'text-white');
+                massConfirmBtn.classList.add('bg-slate-200', 'cursor-not-allowed', 'text-slate-500');
+            } else {
+                massConfirmBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'text-white');
+                massConfirmBtn.classList.remove('bg-slate-200', 'cursor-not-allowed', 'text-slate-500');
+            }
+        }, 150));
+
+        massConfirmBtn.addEventListener('click', () => {
+            const binsText = document.getElementById('mass-bins').value.trim();
+            if (!binsText) return;
+            if (confirm("This will replace all current entries on the form. Are you sure?")) {
+                const bins = binsText.split('\n').filter(Boolean).map(b => b.trim());
+                document.getElementById('entry-rows-container').innerHTML = '';
+                bins.forEach(bin => addNewEntryRow({ ...massBlockData, bin }));
+                closeMassBlockModal();
+            }
+        });
+
+        /* ============================================================================
+         * 6. DASHBOARD CHARTS & SUMMARY TABLES
+         * ========================================================================== */
+        function loadDashboardData() {
+            dashboardDataCache = computeLocalDashboardData();
+            if (dashboardView.style.display === 'block') renderDashboardFromCache();
+        }
+
+        function renderDashboardFromCache() {
+            if (!dashboardDataCache) return;
+            renderOlderEntriesTable(dashboardDataCache.olderEntries);
+            renderMostBlockedTable(dashboardDataCache.mostBlocked);
+            renderAisleBlockageTable(dashboardDataCache.aislePercentages);
+            renderMostBlockedChart(dashboardDataCache.mostBlocked);
+            renderAisleBlockageChart(dashboardDataCache.aislePercentages);
+        }
+
+        function renderMostBlockedChart(entries) {
+            const ctx = document.getElementById('mostBlockedChart').getContext('2d');
+            if (chartInstances.mostBlocked) chartInstances.mostBlocked.destroy();
+            const chartData = entries.slice(0, 15);
+            chartInstances.mostBlocked = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: chartData.map(e => e[0]), datasets: [{ label: 'Times Blocked', data: chartData.map(e => e[1]), backgroundColor: '#3b82f6', borderRadius: 2, barThickness: 'flex', maxBarThickness: 32 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { precision: 0 } } } }
+            });
+        }
+
+        function renderAisleBlockageChart(entries) {
+            const ctx = document.getElementById('aisleBlockageChart').getContext('2d');
+            if (chartInstances.aisle) chartInstances.aisle.destroy();
+            const percentages = entries.map(e => parseFloat(e.percentage));
+            chartInstances.aisle = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: entries.map(e => 'Aisle ' + e.aisle), datasets: [{ label: 'Blockage %', data: percentages, backgroundColor: '#10b981', borderRadius: 2, barThickness: 'flex', maxBarThickness: 32 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' }, max: Math.max(...percentages, 10) > 100 ? undefined : 100 } } }
+            });
+        }
+
+        function renderOlderEntriesTable(entries) {
+            const tableBody = document.getElementById('older-entries-table-body');
+            tableBody.innerHTML = '';
+            if (entries && entries.length > 0) {
+                entries.forEach(entry => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td><span class="text-slate-600 font-medium">${escapeHtml(entry[0])}</span></td><td>${escapeHtml(entry[1])}</td><td>${escapeHtml(entry[2])}</td><td><span class="px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-sm font-mono text-xs">${escapeHtml(entry[5])}</span></td><td>${escapeHtml(entry[7])}</td>`;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">No entries older than one week found.</td></tr>`;
+            }
+        }
+
+        function renderMostBlockedTable(entries) {
+            const tableBody = document.getElementById('most-blocked-table-body');
+            tableBody.innerHTML = '';
+            if (entries && entries.length > 0) {
+                entries.forEach(([bin, count]) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td><span class="px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-sm font-mono text-xs">${escapeHtml(bin)}</span></td><td><span class="font-bold text-blue-600">${escapeHtml(count)}</span></td>`;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="2" class="text-center py-8 text-slate-400">No data available.</td></tr>`;
+            }
+        }
+
+        function renderAisleBlockageTable(entries) {
+            const tableBody = document.getElementById('aisle-blockage-table-body');
+            tableBody.innerHTML = '';
+            if (entries && entries.length > 0) {
+                entries.forEach(entry => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td><span class="font-medium text-slate-700">Aisle ${escapeHtml(entry.aisle)}</span></td><td><span class="font-bold text-emerald-600">${escapeHtml(entry.percentage)}%</span></td>`;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="2" class="text-center py-8 text-slate-400">No data available.</td></tr>`;
+            }
+        }
+
+        /* ============================================================================
+         * 7. TABLE FILTERING, SORTING, MANAGE ENTRIES & HISTORY LOG
+         * ========================================================================== */
+        /** Filters, sorts, caches filtered rows for CSV export, and calls `renderFn`. */
+        function processAndRenderTable(data, filterValue, sortConfig, renderFn) {
+            let processedData = [...data];
+            if (filterValue) {
+                processedData = processedData.filter(row => (Array.isArray(row) ? row : row.data).some(cell => String(cell).toLowerCase().includes(filterValue)));
+            }
+            processedData.sort((a, b) => {
+                const aVal = Array.isArray(a) ? a[sortConfig.col] : a.data[sortConfig.col];
+                const bVal = Array.isArray(b) ? b[sortConfig.col] : b.data[sortConfig.col];
+                if (aVal < bVal) return sortConfig.asc ? -1 : 1;
+                if (aVal > bVal) return sortConfig.asc ? 1 : -1;
+                return 0;
+            });
+
+            if (renderFn === renderRemovalTable) {
+                currentDbEntriesFiltered = processedData;
+                lastCheckedIndex = null;
+                const selectAllCb = document.getElementById('select-all-checkbox');
+                if (selectAllCb) { selectAllCb.checked = false; selectAllCb.indeterminate = false; }
+            }
+            if (renderFn === renderHistoryTable) {
+                currentHistoryEntriesFiltered = processedData;
+            }
+
+            renderFn(processedData);
+        }
+
+        function updateSortIcons(headerRowId, sortConfig) {
+            document.querySelectorAll(`#${headerRowId} .sort-icon`).forEach((icon) => {
+                const colIndex = icon.parentElement.dataset.colIndex;
+                if (colIndex && parseInt(colIndex, 10) === sortConfig.col) {
+                    icon.innerHTML = sortConfig.asc ? ' &#9650;' : ' &#9660;';
+                } else {
+                    icon.innerHTML = '';
+                }
+            });
+        }
+
+        // --- Manage Entries (Active Database & Unblocking) ---
+        document.getElementById('removal-filter').addEventListener('input', debounce((e) => {
+            processAndRenderTable(dbEntries, e.target.value.toLowerCase(), dbSort, renderRemovalTable);
+        }, 300));
+
+        document.getElementById('removal-table-headers').addEventListener('click', (e) => {
+            const header = e.target.closest('.sortable-header');
+            if (!header) return;
+            const colIndex = parseInt(header.dataset.colIndex, 10);
+            if (dbSort.col === colIndex) dbSort.asc = !dbSort.asc;
+            else { dbSort.col = colIndex; dbSort.asc = true; }
+            processAndRenderTable(dbEntries, document.getElementById('removal-filter').value.toLowerCase(), dbSort, renderRemovalTable);
+        });
+
+        function loadDatabaseEntries() {
+            if (removalView.style.display === 'flex') {
+                processAndRenderTable(dbEntries, document.getElementById('removal-filter').value.toLowerCase(), dbSort, renderRemovalTable);
+            }
+        }
+
+        function renderRemovalTable(entries) {
+            const tableBody = document.getElementById('removal-table-body');
+            tableBody.innerHTML = '';
+            if (entries.length > 0) {
+                const fragment = document.createDocumentFragment();
+                entries.forEach(entry => {
+                    const row = document.createElement('tr');
+                    row.className = 'cursor-pointer transition-colors';
+                    const cellsHtml = entry.data.map((cell, index) => {
+                        let cellText = cell !== null && cell !== undefined ? String(cell) : '';
+                        if (index === 6) cellText = formatNameString(cellText);
+                        const safeText = escapeHtml(cellText);
+                        if (index === 5) {
+                            const safeBin = escapeHtml(cellText.trim());
+                            return `<td class="relative group whitespace-nowrap w-px pr-10"><span class="inline-block whitespace-nowrap px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-sm font-mono text-xs">${safeBin}</span><button type="button" title="Copy Bin" data-copy-bin="${safeBin}" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-sm bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 opacity-0 group-hover:opacity-100 transition-opacity"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></button></td>`;
+                        }
+                        if (index === 4) return `<td><span class="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-800 rounded-sm text-xs font-semibold">${safeText}</span></td>`;
+                        return `<td><div class="text-sm">${safeText}</div></td>`;
+                    }).join('');
+                    row.innerHTML = `<td class="text-center"><input type="checkbox" class="row-checkbox cursor-pointer pointer-events-none"></td>${cellsHtml}`;
+                    row.querySelector('.row-checkbox').dataset.rowData = JSON.stringify(entry);
+                    fragment.appendChild(row);
+                });
+                tableBody.appendChild(fragment);
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="9" class="text-center py-12 text-slate-400"><svg class="w-12 h-12 mx-auto text-blue-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>No matching entries found.</td></tr>`;
+            }
+            updateSortIcons('removal-table-headers', dbSort);
+        }
+
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+        selectAllCheckbox.addEventListener('change', e => {
+            const isChecked = e.target.checked;
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = isChecked);
+            lastCheckedIndex = null;
+        });
+
+        // Row click toggles selection (with Shift-Click range support) and handles delegated Copy Bin clicks
+        document.getElementById('removal-table-body').addEventListener('click', (e) => {
+            const copyBtn = e.target.closest('[data-copy-bin]');
+            if (copyBtn) {
+                e.stopPropagation();
+                copyToClipboard(copyBtn.dataset.copyBin);
+                return;
+            }
+            if (e.target.closest('button')) return;
+
+            const tr = e.target.closest('tr');
+            if (!tr) return;
+
+            const checkbox = tr.querySelector('.row-checkbox');
+            if (!checkbox) return;
+
+            checkbox.checked = !checkbox.checked;
+
+            const allCheckboxes = Array.from(document.querySelectorAll('.row-checkbox'));
+            const currentIndex = allCheckboxes.indexOf(checkbox);
+
+            if (e.shiftKey && lastCheckedIndex !== null) {
+                const start = Math.min(lastCheckedIndex, currentIndex);
+                const end = Math.max(lastCheckedIndex, currentIndex);
+                for (let i = start; i <= end; i++) {
+                    allCheckboxes[i].checked = checkbox.checked;
+                }
+                window.getSelection().removeAllRanges();
+            }
+
+            lastCheckedIndex = currentIndex;
+            selectAllCheckbox.checked = allCheckboxes.length > 0 && allCheckboxes.every(cb => cb.checked);
+            selectAllCheckbox.indeterminate = !selectAllCheckbox.checked && allCheckboxes.some(cb => cb.checked);
+        });
+
+        document.getElementById('move-entries-btn').addEventListener('click', function () {
+            const reason = document.getElementById('removal-reason').value.trim();
+            if (!reason) {
+                showToast('A reason is required to unblock.');
+                document.getElementById('removal-reason').focus();
+                return;
+            }
+            const rowsToDelete = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => JSON.parse(cb.dataset.rowData));
+            if (rowsToDelete.length === 0) {
+                showToast('Please select at least one entry to unblock.');
+                return;
+            }
+            localMoveEntriesToHistoryLog(rowsToDelete, reason);
+        });
+
+        /** Moves selected active entries into the History Log with unblock metadata. */
+        function localMoveEntriesToHistoryLog(rowsToDelete, reason) {
+            const unblockedOn = formatLocalTimestamp(new Date());
+            const deleteIds = new Set(rowsToDelete.map(r => r.rowIndex));
+            const movedHistoryRows = rowsToDelete.map(rowInfo => [...rowInfo.data, unblockedOn, 'Local User', reason]);
+
+            dbEntries = dbEntries.filter(entry => !deleteIds.has(entry.rowIndex));
+            historyEntries = [...movedHistoryRows, ...historyEntries];
+            saveLocalStore();
+            dashboardDataCache = computeLocalDashboardData();
+
+            document.getElementById('removal-reason').value = '';
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+            lastCheckedIndex = null;
+
+            loadDatabaseEntries();
+            showToast(`${rowsToDelete.length} entry/entries moved to History Log`);
+        }
+
+        // --- History Log & Lazy Rendering ---
+        document.getElementById('history-filter').addEventListener('input', debounce((e) => {
+            historyDisplayLimit = 200;
+            processAndRenderTable(historyEntries, e.target.value.toLowerCase(), historySort, renderHistoryTable);
+        }, 300));
+
+        document.getElementById('history-table-headers').addEventListener('click', (e) => {
+            const header = e.target.closest('.sortable-header');
+            if (!header) return;
+            const colIndex = parseInt(header.dataset.colIndex, 10);
+            if (historySort.col === colIndex) historySort.asc = !historySort.asc;
+            else { historySort.col = colIndex; historySort.asc = true; }
+            historyDisplayLimit = 200;
+            processAndRenderTable(historyEntries, document.getElementById('history-filter').value.toLowerCase(), historySort, renderHistoryTable);
+        });
+
+        document.getElementById('load-more-history-btn').addEventListener('click', () => {
+            historyDisplayLimit += 500;
+            renderHistoryTable(currentHistoryEntriesFiltered);
+        });
+
+        document.getElementById('history-table-body').addEventListener('click', (e) => {
+            const copyBtn = e.target.closest('[data-copy-bin]');
+            if (copyBtn) {
+                e.stopPropagation();
+                copyToClipboard(copyBtn.dataset.copyBin);
+            }
+        });
+
+        function loadHistoryLogEntries() {
+            if (historyView.style.display === 'flex') {
+                processAndRenderTable(historyEntries, document.getElementById('history-filter').value.toLowerCase(), historySort, renderHistoryTable);
+            }
+        }
+
+        function renderHistoryTable(entries) {
+            const tableBody = document.getElementById('history-table-body');
+            const loadMoreContainer = document.getElementById('history-load-more-container');
+            tableBody.innerHTML = '';
+            const visibleEntries = entries.slice(0, historyDisplayLimit);
+
+            if (visibleEntries.length > 0) {
+                const fragment = document.createDocumentFragment();
+                visibleEntries.forEach(entry => {
+                    const row = document.createElement('tr');
+                    const cellsHtml = entry.map((cell, index) => {
+                        let cellText = cell !== null && cell !== undefined ? String(cell) : '';
+                        if (index === 6 || index === 9) cellText = formatNameString(cellText);
+                        const safeText = escapeHtml(cellText);
+                        if (index === 5) {
+                            const safeBin = escapeHtml(cellText.trim());
+                            return `<td class="relative group whitespace-nowrap w-px pr-10"><span class="inline-block whitespace-nowrap px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-800 rounded-sm font-mono text-xs">${safeBin}</span><button type="button" title="Copy Bin" data-copy-bin="${safeBin}" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-sm bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 opacity-0 group-hover:opacity-100 transition-opacity"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></button></td>`;
+                        }
+                        if (index === 4) return `<td><span class="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-800 rounded-sm text-xs font-semibold">${safeText}</span></td>`;
+                        return `<td><div class="text-sm">${safeText}</div></td>`;
+                    }).join('');
+                    row.innerHTML = cellsHtml;
+                    fragment.appendChild(row);
+                });
+                tableBody.appendChild(fragment);
+                loadMoreContainer.style.display = entries.length > historyDisplayLimit ? 'flex' : 'none';
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="11" class="text-center py-12 text-slate-400"><svg class="w-12 h-12 mx-auto text-blue-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>No history logs found.</td></tr>`;
+                loadMoreContainer.style.display = 'none';
+            }
+            updateSortIcons('history-table-headers', historySort);
+        }
+
+        /* ============================================================================
+         * 8. CSV EXPORT & FEEDBACK NOTIFICATIONS
+         * ========================================================================== */
+        /** Serializes currently filtered rows into a downloadable CSV file. */
+        function downloadCSV(dataArray, headers, filename) {
+            if (!dataArray || dataArray.length === 0) {
+                showToast('No data to export.');
+                return;
+            }
+            const csvContent = headers.join(",") + "\n" + dataArray.map(e => (e.data || e).map(cell => `"${(cell !== null && cell !== undefined ? String(cell) : '').replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('export-removal-csv').addEventListener('click', () => downloadCSV(currentDbEntriesFiltered, ["Date", "Time", "Name", "Reason", "User Status", "Bin", "Submitted By", "Submitted On"], "manage_entries_export.csv"));
+        document.getElementById('export-history-csv').addEventListener('click', () => downloadCSV(currentHistoryEntriesFiltered, ["Date", "Time", "Name", "Reason", "User Status", "Bin", "Submitted By", "Submitted On", "Unblocked On", "Unblocked By", "Solution"], "history_log_export.csv"));
+
+        function showResponse(message, status = 'success') {
+            responseDiv.className = `mt-6 p-4 rounded text-sm font-medium flex items-center ${{ error: 'bg-red-50 text-red-700 border border-red-200', warning: 'bg-amber-50 text-amber-700 border border-amber-200', success: 'bg-emerald-50 text-emerald-700 border border-emerald-200' }[status]}`;
+
+            let icon = '';
+            if (status === 'success') icon = `<svg class="w-5 h-5 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            else if (status === 'warning') icon = `<svg class="w-5 h-5 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            else icon = `<svg class="w-5 h-5 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+            responseDiv.innerHTML = icon + escapeHtml(message);
+            responseDiv.style.display = 'flex';
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-5 right-5 bg-slate-800 text-white font-medium py-3 px-5 rounded shadow-lg border border-slate-700 flex items-center gap-2 z-50 transform transition-all duration-300 translate-y-0 opacity-100';
+            toast.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>` + escapeHtml(message);
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 2000);
+        }
+
+        function copyToClipboard(text) {
+            const value = String(text || '').trim();
+            if (!value) return;
+
+            const fallbackCopy = () => {
+                const textarea = document.createElement('textarea');
+                textarea.value = value;
+                textarea.style.position = 'absolute';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`Copied ${value}`);
+                } catch (err) {
+                    showToast('Failed to copy!');
+                }
+                document.body.removeChild(textarea);
+            };
+
+            if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(value)
+                    .then(() => showToast(`Copied ${value}`))
+                    .catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+    </script>
+</body>
+
+</html>
